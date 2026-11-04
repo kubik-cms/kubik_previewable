@@ -1,5 +1,12 @@
 ## [Unreleased]
 
+## [0.1.6] - 2026-11-04
+
+### Changed
+
+- Preview captures panel layout and styles for multi-breakpoint screenshots (desktop/tablet/mobile).
+- Admin helper copy and capture status grouping when basic auth or async jobs are enabled.
+
 ## [0.1.5] - 2026-10-12
 
 ### Fixed

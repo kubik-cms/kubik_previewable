@@ -1,6 +1,9 @@
 // Screenshot capture panel content (tabs use kubik-interface-tabbed from interface_elements).
 // Flex lives on __panels only — do not set display:flex on .kubik-interface-tabbed (breaks AA page tabs).
 .kubik-preview-captures {
+  max-width: 100%;
+  min-width: 0;
+
   &__panel-label {
     @include kubik-typography-para--small;
     margin: 0 0 var(--kubik-interface-space-50, 0.5rem);
@@ -31,7 +34,9 @@
 
   &__viewport {
     overflow: auto;
+    width: 100%;
     max-width: 100%;
+    box-sizing: border-box;
     line-height: 0;
     border: 1px solid var(--kubik-preview-captures-border-color, var(--kubik-interface-color-grey-200, #e6e6e6));
     border-radius: var(--kubik-preview-captures-radius, var(--kubik-interface-radius-100, 0.25rem));
@@ -92,23 +97,47 @@
 
   &__image {
     display: block;
-    max-width: none;
-    width: 100%;
+    max-width: 100%;
+    width: auto;
     height: auto;
-    object-fit: var(--kubik-preview-captures-image-object-fit, fill);
+    object-fit: contain;
   }
 
-  &__toolbar {
+  &__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--kubik-interface-space-75, 0.75rem) var(--kubik-interface-space-100, 1rem);
+    margin: 0 0 var(--kubik-interface-space-100, 1rem);
+
+    .kubik-interface-tabbed__tabs {
+      margin-bottom: 0;
+    }
+  }
+
+  &__header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--kubik-interface-space-50, 0.5rem);
+    margin-left: auto;
+  }
+
+  &__preview {
     @include kubik-typography-para--small;
     margin: var(--kubik-interface-space-75, 0.75rem) 0 0;
   }
 
   &__preview-link {
-    color: var(--kubik-preview-captures-link-color, var(--kubik-interface-color-primary, #38678b));
+    color: var(--kubik-preview-captures-link-color, var(--kubik-interface-color-brand-400, #0076ff));
+    font-weight: 600;
     text-decoration: underline;
     text-underline-offset: 0.15em;
 
-    &:hover {
+    &:hover,
+    &:focus {
+      color: var(--kubik-preview-captures-link-hover-color, var(--kubik-interface-color-brand-500, #005fcc));
       text-decoration-thickness: 2px;
     }
   }
@@ -128,8 +157,12 @@
   }
 
   &__regenerate-form {
-    display: inline;
+    display: none;
     margin: 0;
+
+    &.is-active {
+      display: inline;
+    }
   }
 
   &__regenerate-link {
@@ -137,16 +170,29 @@
     padding: 0;
     border: 0;
     background: none;
-    color: var(--kubik-preview-captures-link-color, var(--kubik-interface-color-primary, #38678b));
+    color: var(--kubik-preview-captures-link-color, var(--kubik-interface-color-brand-400, #0076ff));
+    font-weight: 600;
     text-decoration: underline;
     text-underline-offset: 0.15em;
     cursor: pointer;
 
-    &:hover {
+    &:hover,
+    &:focus {
+      color: var(--kubik-preview-captures-link-hover-color, var(--kubik-interface-color-brand-500, #005fcc));
       text-decoration-thickness: 2px;
     }
   }
 
+}
+
+.active_admin .kubik-preview-captures {
+  &__preview-link,
+  &__regenerate-link {
+    &:link,
+    &:visited {
+      color: var(--kubik-preview-captures-link-color, var(--kubik-interface-color-brand-400, #0076ff));
+    }
+  }
 }
 
 @keyframes kubik-preview-captures-spin {

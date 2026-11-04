@@ -4,37 +4,51 @@
 <% default_variant = variant_keys.find { |k| captures_by_variant[k.to_s]&.displayable? } || variant_keys.first %>
 <% active = params[:preview_variant].presence || default_variant&.to_s %>
 
-<div class="kubik-interface-tabbed__tabs" role="tablist">
-  <% variant_keys.each do |variant_key| %>
-    <% capture = captures_by_variant[variant_key.to_s] %>
-    <% tab_label = kubik_preview_capture_variant_label(record, variant_key) %>
-    <button type="button"
-            class="kubik-interface-tabbed__tab<%= ' is-active' if active.to_s == variant_key.to_s %>"
-            data-kubik-interface-tabbed-target="tab"
-            data-panel-id="<%= variant_key %>"
-            data-action="click->kubik-interface-tabbed#switchTab"
-            role="tab"
-            aria-selected="<%= active.to_s == variant_key.to_s %>"
-            aria-controls="kubik_preview_capture_<%= dom_id(record) %>_<%= variant_key %>">
-      <%= tab_label %>
-      <% if capture&.in_progress? %>
-        <span class="kubik-interface-tabbed__tab-status kubik-preview-captures__tab-spinner" aria-hidden="true"></span>
-      <% elsif capture&.status == "failed" %>
-        <span class="kubik-interface-tabbed__tab-status kubik-interface-tabbed__tab-status--error" aria-hidden="true">!</span>
-      <% end %>
-    </button>
-  <% end %>
-</div>
+<div class="kubik-preview-captures__header">
+  <div class="kubik-interface-tabbed__tabs" role="tablist">
+    <% variant_keys.each do |variant_key| %>
+      <% capture = captures_by_variant[variant_key.to_s] %>
+      <% tab_label = kubik_preview_capture_variant_label(record, variant_key) %>
+      <button type="button"
+              class="kubik-interface-tabbed__tab<%= ' is-active' if active.to_s == variant_key.to_s %>"
+              data-kubik-interface-tabbed-target="tab"
+              data-panel-id="<%= variant_key %>"
+              data-action="click->kubik-interface-tabbed#switchTab"
+              role="tab"
+              aria-selected="<%= active.to_s == variant_key.to_s %>"
+              aria-controls="kubik_preview_capture_<%= dom_id(record) %>_<%= variant_key %>">
+        <%= tab_label %>
+        <% if capture&.in_progress? %>
+          <span class="kubik-interface-tabbed__tab-status kubik-preview-captures__tab-spinner" aria-hidden="true"></span>
+        <% elsif capture&.status == "failed" %>
+          <span class="kubik-interface-tabbed__tab-status kubik-interface-tabbed__tab-status--error" aria-hidden="true">!</span>
+        <% end %>
+      </button>
+    <% end %>
+  </div>
 
-<% if kubik_admin_preview_enabled?(record) %>
-  <p class="kubik-preview-captures__toolbar">
-    <%= link_to "Preview in new window",
-                kubik_admin_preview_path(record),
-                target: "_blank",
-                rel: "noopener",
-                class: "kubik-preview-captures__preview-link" %>
-  </p>
-<% end %>
+  <div class="kubik-preview-captures__header-actions">
+    <% variant_keys.each do |variant_key| %>
+      <% retry_path = kubik_regenerate_preview_capture_path(record, variant_key) %>
+      <% next unless retry_path %>
+
+      <%= button_to "Regenerate",
+                    retry_path,
+                    method: :post,
+                    class: "kubik-preview-captures__regenerate-link",
+                    form: {
+                      class: [
+                        "kubik-preview-captures__regenerate-form",
+                        ("is-active" if active.to_s == variant_key.to_s)
+                      ].compact.join(" "),
+                      data: {
+                        kubik_interface_tabbed_target: "action",
+                        panel_id: variant_key
+                      }
+                    } %>
+    <% end %>
+  </div>
+</div>
 
 <div class="kubik-preview-captures__panels">
   <% variant_keys.each do |variant_key| %>
@@ -63,18 +77,18 @@
         <div class="kubik-preview-captures__viewport">
           <%= kubik_preview_capture_image_tag capture, record: record, alt: "#{pane_label} preview" %>
         </div>
-        <% if capture.captured_at || retry_path %>
+        <% if kubik_admin_preview_enabled?(record) %>
+          <p class="kubik-preview-captures__preview">
+            <%= link_to "Preview in new window",
+                        kubik_admin_preview_path(record),
+                        target: "_blank",
+                        rel: "noopener",
+                        class: "kubik-preview-captures__preview-link" %>
+          </p>
+        <% end %>
+        <% if capture.captured_at %>
           <div class="kubik-preview-captures__meta">
-            <% if capture.captured_at %>
-              <span class="kubik-preview-captures__meta-text">Captured <%= l(capture.captured_at, format: :short) %></span>
-            <% end %>
-            <% if retry_path %>
-              <%= button_to "Regenerate",
-                            retry_path,
-                            method: :post,
-                            class: "kubik-preview-captures__regenerate-link",
-                            form: { class: "kubik-preview-captures__regenerate-form" } %>
-            <% end %>
+            <span class="kubik-preview-captures__meta-text">Captured <%= l(capture.captured_at, format: :short) %></span>
           </div>
         <% end %>
       <% else %>

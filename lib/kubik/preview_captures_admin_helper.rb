@@ -88,14 +88,12 @@ module Kubik
     end
 
     def kubik_preview_capture_image_tag(capture, record:, **options)
-      width, height = kubik_preview_capture_dimensions(capture, record)
       source = Kubik::PreviewCaptureFiles.adapter.image_tag_source(capture)
       source = absolute_preview_capture_image_url(source)
       options = options.dup
-      options[:width] = width
-      options[:height] = height
       extra_class = options.delete(:class)
       options[:class] = ["kubik-preview-captures__image", extra_class].compact.join(" ")
+      options[:style] = [options[:style], "max-width: 100%; height: auto;"].compact.join("; ")
       image_tag(source, **options)
     end
 
@@ -103,7 +101,13 @@ module Kubik
       return source unless source.is_a?(String) && source.start_with?("/")
       return source unless defined?(request) && request.present?
 
-      "#{request.base_url}#{source}"
+      origin =
+        if defined?(KubikMediaLibrary::PublicUrl)
+          KubikMediaLibrary::PublicUrl.request_origin(request)
+        else
+          request.base_url
+        end
+      "#{origin}#{source}"
     end
 
     module_function
