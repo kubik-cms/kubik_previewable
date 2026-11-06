@@ -1,5 +1,10 @@
 ## [Unreleased]
 
+### Added
+
+- `preview_capture_regenerate_sync.js` for tabbed preview regenerate forms.
+- `Kubik::AdminPreviewRecord` for version-aware admin preview member actions.
+
 ## [0.1.6] - 2026-11-04
 
 ### Changed

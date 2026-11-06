@@ -34,6 +34,7 @@ end
 
 module Kubik
   require "kubik/previewable"
+  require "kubik/admin_preview_record"
   require "kubik/previewable_admin_action"
   require "kubik/preview_captures_admin_helper"
   require "kubik/preview_captures_admin_action"

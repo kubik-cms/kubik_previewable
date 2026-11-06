@@ -39,6 +39,18 @@ module KubikPreviewable
       end
     end
 
+    initializer "kubik_previewable.importmap_pin", after: :load_config_initializers do
+      map = defined?(::Rails) && ::Rails.application.config.respond_to?(:kubik_importmap) &&
+            ::Rails.application.config.kubik_importmap
+      next unless map
+
+      js = root.join("app/assets/javascripts/kubik_previewable/preview_capture_regenerate_sync.js")
+      next unless js.exist?
+
+      map.pin "kubik_previewable/preview_capture_regenerate_sync",
+              to: "kubik_previewable/preview_capture_regenerate_sync.js"
+    end
+
     initializer "kubik_previewable.helpers" do
       ActiveSupport.on_load(:action_view) do
         include Kubik::PreviewCapturesAdminHelper
