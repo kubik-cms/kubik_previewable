@@ -23,7 +23,7 @@ module Kubik
       end
 
       def image_tag_source(capture)
-        capture.image.url
+        Kubik::PreviewCapturesAdminHelper.normalize_preview_capture_image_url(capture.image.url)
       end
     end
   end

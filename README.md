@@ -79,7 +79,15 @@ While capture HTML is rendered, the gem disables `asset_host` so stylesheets use
 
 For `ApplicationController.renderer` in your capture pipeline, use `KubikPreviewable::CaptureRendererSupport` (loopback `http_host`, `https: false` during capture).
 
-Tab switching uses `kubik-interface-tabbed` from `kubik_interface_elements`. Capture-specific styles (viewport, image, loading, meta) ship with this gem:
+Tab switching uses `kubik-interface-tabbed` from `kubik_interface_elements`. When Active Admin uses `data-turbo=false`, import the gem pin so regenerate + Action Cable streams update the panel without a full reload:
+
+```js
+import "kubik_previewable/preview_capture_regenerate_turbo"
+```
+
+(`preview_capture_regenerate_sync` is a backward-compatible alias.) The engine registers importmap pins when `config.kubik_importmap` is set.
+
+Capture-specific styles (viewport, image, loading, meta) ship with this gem:
 
 ```scss
 @import "kubik_previewable";

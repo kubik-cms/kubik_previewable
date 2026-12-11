@@ -1,8 +1,7 @@
 <div id="<%= kubik_preview_captures_inner_dom_id(record) %>">
 <% captures_by_variant = record.kubik_preview_captures.index_by { |c| c.variant } %>
 <% variant_keys = record.class.kubik_preview_screenshot_variant_keys %>
-<% default_variant = variant_keys.find { |k| captures_by_variant[k.to_s]&.displayable? } || variant_keys.first %>
-<% active = params[:preview_variant].presence || default_variant&.to_s %>
+<% active = kubik_preview_capture_active_tab(record, captures_by_variant: captures_by_variant, variant_keys: variant_keys) %>
 
 <div class="kubik-preview-captures__header">
   <div class="kubik-interface-tabbed__tabs" role="tablist">
@@ -36,7 +35,7 @@
                     retry_path,
                     method: :post,
                     class: "kubik-preview-captures__regenerate-link",
-                    form: {
+                    form: kubik_preview_capture_regenerate_form_attrs(
                       class: [
                         "kubik-preview-captures__regenerate-form",
                         ("is-active" if active.to_s == variant_key.to_s)
@@ -45,7 +44,7 @@
                         kubik_interface_tabbed_target: "action",
                         panel_id: variant_key
                       }
-                    } %>
+                    ) %>
     <% end %>
   </div>
 </div>
@@ -63,7 +62,11 @@
       <% if capture&.status == "failed" %>
         <p class="kubik-interface-tabbed__message kubik-interface-tabbed__message--error">Capture failed: <%= capture.error_message %></p>
         <% if retry_path %>
-          <%= button_to "Retry", retry_path, method: :post, class: "button" %>
+          <%= button_to "Retry",
+                        retry_path,
+                        method: :post,
+                        class: "button",
+                        form: kubik_preview_capture_regenerate_form_attrs(class: "kubik-preview-captures__retry-form") %>
         <% end %>
       <% elsif capture&.in_progress? || capture.nil? %>
         <%= render partial: "kubik_previewable/admin/preview_capture_loading",
@@ -74,7 +77,7 @@
                      message: "Generating preview…"
                    } %>
       <% elsif capture.displayable? %>
-        <div class="kubik-preview-captures__viewport">
+        <div class="kubik-preview-captures__viewport" style="<%= kubik_preview_capture_viewport_style(record, variant_key, capture: capture) %>">
           <%= kubik_preview_capture_image_tag capture, record: record, alt: "#{pane_label} preview" %>
         </div>
         <% if kubik_admin_preview_enabled?(record) %>

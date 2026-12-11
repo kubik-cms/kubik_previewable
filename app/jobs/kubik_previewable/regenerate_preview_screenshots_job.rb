@@ -9,10 +9,18 @@ module KubikPreviewable
       return unless record
       return unless record.class.kubik_preview_screenshots_configured?
 
-      keys = variant_keys.presence || record.class.kubik_preview_screenshot_variant_keys.map(&:to_s)
-      keys.each do |variant_key|
-        Kubik::PreviewCaptureService::Regenerator.capture_single_variant!(record, variant_key)
+      keys = Array(variant_keys).map(&:to_s).reject(&:blank?)
+      keys = record.class.kubik_preview_screenshot_variant_keys.map(&:to_s) if keys.empty?
+
+      if keys.size > 1
+        keys.each { |variant_key| self.class.perform_later(class_name, record_id, [variant_key]) }
+        return
       end
+
+      variant_key = keys.first
+      return unless variant_key
+
+      Kubik::PreviewCaptureService::Regenerator.capture_single_variant!(record, variant_key)
     end
   end
 end

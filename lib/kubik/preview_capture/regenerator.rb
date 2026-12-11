@@ -10,23 +10,19 @@ module Kubik
           variant_keys = normalize_variants(record, variants)
           if async.nil?
             async = resolve_async_flag(record)
+            async = true if variant_keys.size > 1
           end
 
           variant_keys.each { |variant_key| mark_capture_processing!(record, variant_key) }
           Kubik::PreviewCapturesAdminHelper.broadcast_preview_captures_panel(record)
 
-          if async
-            ::KubikPreviewable::RegeneratePreviewScreenshotsJob.perform_later(
-              record.class.name,
-              record.id,
-              variant_keys.map(&:to_s)
-            )
-          else
-            ::KubikPreviewable::RegeneratePreviewScreenshotsJob.perform_now(
-              record.class.name,
-              record.id,
-              variant_keys.map(&:to_s)
-            )
+          variant_keys.each do |variant_key|
+            job_args = [record.class.name, record.id, [variant_key.to_s]]
+            if async
+              ::KubikPreviewable::RegeneratePreviewScreenshotsJob.perform_later(*job_args)
+            else
+              ::KubikPreviewable::RegeneratePreviewScreenshotsJob.perform_now(*job_args)
+            end
           end
         end
 

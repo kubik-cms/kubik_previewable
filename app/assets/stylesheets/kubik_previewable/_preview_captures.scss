@@ -34,7 +34,7 @@
 
   &__viewport {
     overflow: auto;
-    width: 100%;
+    width: var(--kubik-preview-captures-viewport-width, 100%);
     max-width: 100%;
     box-sizing: border-box;
     line-height: 0;
@@ -46,7 +46,7 @@
       position: relative;
       overflow: hidden;
       line-height: normal;
-      width: 100%;
+      width: var(--kubik-preview-captures-viewport-width, 100%);
       aspect-ratio: var(--kubik-preview-captures-aspect-ratio);
       min-height: 6rem;
       display: flex;

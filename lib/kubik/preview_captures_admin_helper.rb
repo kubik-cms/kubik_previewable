@@ -87,9 +87,55 @@ module Kubik
       [config[:width].to_i, config[:height].to_i]
     end
 
+    def kubik_preview_capture_viewport_width_percent(record, variant_key)
+      widths = record.class.kubik_preview_screenshot_variant_keys.map do |key|
+        record.class.kubik_preview_variant_config(key)[:width].to_i
+      end
+      max_width = widths.max.to_i
+      return 100 if max_width <= 0
+
+      current = record.class.kubik_preview_variant_config(variant_key)[:width].to_i
+      ((current.to_f / max_width) * 100).round
+    end
+
+    def kubik_preview_capture_viewport_pixel_size(record, variant_key, capture: nil)
+      if capture&.viewport_width.present?
+        [capture.viewport_width.to_i, capture.viewport_height.to_i]
+      else
+        kubik_preview_capture_variant_dimensions(record, variant_key, capture: capture)
+      end
+    end
+
+    def kubik_preview_capture_viewport_style(record, variant_key, capture: nil)
+      width_px, height_px = kubik_preview_capture_viewport_pixel_size(record, variant_key, capture: capture)
+      percent = kubik_preview_capture_viewport_width_percent(record, variant_key)
+      [
+        "--kubik-preview-captures-viewport-width: #{percent}%",
+        "--kubik-preview-captures-aspect-ratio: #{width_px} / #{height_px}"
+      ].join("; ")
+    end
+
+    def kubik_preview_capture_active_tab(record, captures_by_variant:, variant_keys:)
+      preview_variant = params[:preview_variant].presence if respond_to?(:params)
+      return preview_variant.to_s if preview_variant.present?
+
+      in_progress = variant_keys.find { |k| captures_by_variant[k.to_s]&.in_progress? }
+      return in_progress.to_s if in_progress
+
+      displayable = variant_keys.find { |k| captures_by_variant[k.to_s]&.displayable? }
+      return displayable.to_s if displayable
+
+      variant_keys.first&.to_s
+    end
+
+    def kubik_preview_capture_regenerate_form_attrs(**attrs)
+      data = { turbo: true, turbo_stream: true }.merge(attrs.delete(:data) || {})
+      attrs.merge(data: data)
+    end
+
     def kubik_preview_capture_image_tag(capture, record:, **options)
       source = Kubik::PreviewCaptureFiles.adapter.image_tag_source(capture)
-      source = absolute_preview_capture_image_url(source)
+      source = Kubik::PreviewCapturesAdminHelper.normalize_preview_capture_image_url(source)
       options = options.dup
       extra_class = options.delete(:class)
       options[:class] = ["kubik-preview-captures__image", extra_class].compact.join(" ")
@@ -98,25 +144,37 @@ module Kubik
     end
 
     def absolute_preview_capture_image_url(source)
-      return source unless source.is_a?(String) && source.start_with?("/")
-      return source unless defined?(request) && request.present?
-
-      origin =
-        if defined?(KubikMediaLibrary::PublicUrl)
-          KubikMediaLibrary::PublicUrl.request_origin(request)
-        else
-          request.base_url
-        end
-      "#{origin}#{source}"
+      Kubik::PreviewCapturesAdminHelper.normalize_preview_capture_image_url(source)
     end
 
     module_function
+
+    def normalize_preview_capture_image_url(source)
+      return source if source.blank?
+      return source if source.start_with?("/")
+
+      if source.start_with?("//")
+        path = URI.parse("http:#{source}").path
+        return path if path.present?
+      end
+
+      if source.is_a?(String) && source.match?(%r{\Ahttps?://}i)
+        path = URI.parse(source).path
+        return path if path.present?
+      end
+
+      source
+    rescue URI::InvalidURIError
+      source
+    end
 
     def broadcast_preview_captures_panel(record)
       return unless defined?(Turbo::StreamsChannel)
       return unless record.is_a?(ActiveRecord::Base)
 
-      record.reload
+      record = record.class.find(record.id)
+      record.association(:kubik_preview_captures).reset
+
       helper = Object.new.extend(ActionView::RecordIdentifier).extend(Kubik::PreviewCapturesAdminHelper)
       stream = helper.kubik_preview_captures_stream_name(record)
       target = helper.kubik_preview_captures_inner_dom_id(record)
@@ -125,7 +183,8 @@ module Kubik
         stream,
         target: target,
         partial: "kubik_previewable/admin/preview_captures_inner",
-        locals: { record: record }
+        locals: { record: record },
+        helpers: [Kubik::PreviewCapturesAdminHelper]
       )
     rescue StandardError => e
       Rails.logger.error("[kubik_preview_capture] Turbo broadcast failed: #{e.class}: #{e.message}")

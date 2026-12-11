@@ -20,4 +20,11 @@ class KubikPreviewCapturesAdminHelperTest < ActiveSupport::TestCase
 
     assert_not kubik_preview_captures_show_panel?(record)
   end
+
+  test "normalize_preview_capture_image_url strips absolute hosts to path-only" do
+    url = Kubik::PreviewCapturesAdminHelper.normalize_preview_capture_image_url(
+      "http://example.org:31000/uploads/store/x.png"
+    )
+    assert_equal "/uploads/store/x.png", url
+  end
 end

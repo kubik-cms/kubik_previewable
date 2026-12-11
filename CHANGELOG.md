@@ -2,8 +2,16 @@
 
 ### Added
 
+- `preview_capture_regenerate_turbo.js` — regenerate preview captures via turbo streams when Active Admin uses `data-turbo=false` (tabs, variant memory, Action Cable updates).
 - `preview_capture_regenerate_sync.js` for tabbed preview regenerate forms.
 - `Kubik::AdminPreviewRecord` for version-aware admin preview member actions.
+- `kubik_preview_capture_active_tab`, `kubik_preview_capture_regenerate_form_attrs`, and proportional viewport scaling helpers on `Kubik::PreviewCapturesAdminHelper`.
+
+### Changed
+
+- Regenerator enqueues **one job per screenshot variant** (e.g. desktop + mobile); multi-variant jobs fan out in `RegeneratePreviewScreenshotsJob`.
+- Turbo broadcast re-renders preview panels with a fresh record association and path-only image URLs (no bogus `example.org` hosts from offline render).
+- Admin preview partial uses turbo-stream-aware regenerate forms and scaled viewports per variant.
 
 ## [0.1.6] - 2026-11-04
 

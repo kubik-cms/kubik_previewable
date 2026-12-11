@@ -44,11 +44,14 @@ module KubikPreviewable
             ::Rails.application.config.kubik_importmap
       next unless map
 
-      js = root.join("app/assets/javascripts/kubik_previewable/preview_capture_regenerate_sync.js")
-      next unless js.exist?
+      turbo_js = root.join("app/assets/javascripts/kubik_previewable/preview_capture_regenerate_turbo.js")
+      sync_js = root.join("app/assets/javascripts/kubik_previewable/preview_capture_regenerate_sync.js")
+      next unless turbo_js.exist?
 
+      map.pin "kubik_previewable/preview_capture_regenerate_turbo",
+              to: "kubik_previewable/preview_capture_regenerate_turbo.js"
       map.pin "kubik_previewable/preview_capture_regenerate_sync",
-              to: "kubik_previewable/preview_capture_regenerate_sync.js"
+              to: "kubik_previewable/preview_capture_regenerate_sync.js" if sync_js.exist?
     end
 
     initializer "kubik_previewable.helpers" do
